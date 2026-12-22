@@ -19,7 +19,7 @@ Python 3.10+; no third-party runtime dependencies.
 
 ## Install
 ```bash
-git clone https://github.com/YOUR_USERNAME/promptshield.git
+git clone https://github.com/chanteja/promptshield.git
 cd promptshield
 python -m pip install -e .
 ```
@@ -69,5 +69,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF
 - [ ] Community-reviewed detection rules
 
 ## License
-MIT. See [LICENSE](LICENSE).
-"# promptshield" 
+MIT. See [LICENSE](LICENSE). 
