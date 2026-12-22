@@ -7,10 +7,10 @@ from .models import Finding
 
 SECRET_PATTERNS = (
     re.compile(
-        r"""(?i)\b(?:api[_-]?key|access[_-]?token|secret[_-]?key|client[_-]?secret|auth[_-]?token|password|passwd|private[_-]?token)\b\s*[:=]\s*["']([^"'\r\n]{8,})["']"""
+        r"""(?i)\b(?:api[_-]?key|access[_-]?token|secret[_-]?key|client[_-]?secret|auth[_-]?token|password|passwd|private[_-]?token)\b\s*[:=]\s*(?:"([^"\r\n]{8,})"|'([^'\r\n]{8,})'|([A-Za-z0-9][A-Za-z0-9_./+=:@-]{7,}))"""
     ),
-    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
     re.compile(r"\bsk_live_[A-Za-z0-9]{16,}\b"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
     re.compile(r"\bAIza[A-Za-z0-9_-]{30,}\b"),
     re.compile(r"\bAKIA[A-Z0-9]{16}\b"),
@@ -55,10 +55,20 @@ HIDDEN = re.compile(
 
 def _is_placeholder(value: str) -> bool:
     normalized = value.strip().lower()
+
     return (
         normalized in PLACEHOLDERS
         or normalized.startswith("your_")
         or normalized.startswith("your-")
+    )
+
+
+def _is_environment_reference(value: str) -> bool:
+    normalized = value.strip()
+
+    return (
+        (normalized.startswith("${") and normalized.endswith("}"))
+        or normalized.startswith("$")
     )
 
 
@@ -80,29 +90,44 @@ def inspect_lines(lines: Iterable[str], path: str) -> list[Finding]:
         if not stripped or stripped.startswith(("#", "//", "*")):
             continue
 
-        for pattern in SECRET_PATTERNS:
-            match = pattern.search(line)
+        # Ignore environment-variable lookup expressions for PS001.
+        is_env_lookup = bool(
+            re.search(
+                r'=\s*(?:(?:os\.)?getenv|os\.environ\.get)\s*\(',
+                line,
+            )
+        )
 
-            if match:
-                value = (
-                    match.group(1)
-                    if match.lastindex
-                    else match.group(0)
-                )
+        if not is_env_lookup:
+            for pattern in SECRET_PATTERNS:
+                match = pattern.search(line)
 
-                if not _is_placeholder(value):
-                    findings.append(
-                        Finding(
-                            "PS001",
-                            "high",
-                            "Possible hardcoded credential or secret.",
-                            path,
-                            number,
-                            _redact(line),
-                        )
+                if match:
+                    value = next(
+                        (
+                            group
+                            for group in match.groups()
+                            if group is not None
+                        ),
+                        match.group(0),
                     )
 
-                break
+                    if (
+                        not _is_placeholder(value)
+                        and not _is_environment_reference(value)
+                    ):
+                        findings.append(
+                            Finding(
+                                "PS001",
+                                "high",
+                                "Possible hardcoded credential or secret.",
+                                path,
+                                number,
+                                _redact(line),
+                            )
+                        )
+
+                    break
 
         if USER_INPUT.search(line):
             findings.append(

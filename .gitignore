@@ -13,3 +13,4 @@ promptshield-report.json
 # Build
 build/
 dist/
+test_groq.py
