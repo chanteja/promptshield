@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a reproducible PromptShield issue
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include a minimal example. Never include real credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PromptShield version
+    validations:
+      required: true

@@ -1,0 +1,4 @@
+[scan]
+exclude = [".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build"]
+extensions = [".py", ".js", ".jsx", ".ts", ".tsx", ".md", ".txt", ".prompt", ".jinja", ".j2"]
+max_file_size_kb = 512
